@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CardWise · 信用卡回贈 App</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;background:#f1f5f9;color:#1e293b;padding-bottom:84px;line-height:1.5}
+  .top{background:linear-gradient(135deg,#0f172a,#1e3a5f);color:#fff;padding:18px 16px 16px}
+  .top h1{font-size:1.2rem;display:flex;align-items:center;gap:8px}
+  .top .sub{font-size:.72rem;color:#94a3b8;margin-top:3px}
+  .page{padding:14px;max-width:780px;margin:0 auto}
+  .hide{display:none}
+  .card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:15px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  label{display:block;font-size:.76rem;color:#475569;margin:9px 0 3px;font-weight:600}
+  input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;font-size:.9rem;background:#fff;color:#1e293b}
+  input:focus,select:focus{outline:none;border-color:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.12)}
+  .row{display:flex;gap:8px}.row>div{flex:1}
+  .btn{width:100%;background:#16a34a;color:#fff;border:none;padding:13px;border-radius:11px;font-size:.95rem;font-weight:700;cursor:pointer;margin-top:13px}
+  .btn:active{transform:scale(.99)}
+  .btn.blue{background:#2563eb}.btn.gray{background:#475569}.btn.gold{background:#d97706}
+  .btn.sm{padding:9px 13px;font-size:.82rem;margin-top:0;width:auto}
+  .toggle{width:100%;background:#f8fafc;border:1px dashed #cbd5e1;color:#475569;padding:11px;border-radius:11px;font-size:.85rem;font-weight:600;cursor:pointer;display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:12px}
+  .del{background:none;border:none;color:#ef4444;font-size:.82rem;cursor:pointer;padding:4px 8px}
+  .rec{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:11px;padding:13px;margin-top:13px}
+  .rec h4{font-size:.8rem;color:#065f46;margin-bottom:8px}
+  .rec .item{display:flex;justify-content:space-between;padding:7px 0;border-top:1px dashed #d1fae5;font-size:.84rem}
+  .rec .item:first-of-type{border-top:none}
+  .rec .best{color:#16a34a;font-weight:800}
+  .capnote{font-size:.66rem;margin-top:2px}
+  .cap-ok{color:#0891b2}.cap-warn{color:#d97706}.cap-full{color:#dc2626}
+  .txn{display:flex;justify-content:space-between;align-items:center;padding:11px;border:1px solid #e2e8f0;border-radius:11px;margin-bottom:8px;background:#fff}
+  .txn .m{font-weight:600;font-size:.9rem}
+  .txn .d{font-size:.71rem;color:#64748b;margin-top:2px}
+  .txn .r{text-align:right}.txn .a{font-weight:800}.txn .reb{font-size:.7rem;color:#16a34a}
+  .sum{display:flex;gap:8px;margin-bottom:12px}
+  .sum .box{flex:1;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:11px;text-align:center}
+  .sum .k{font-size:.68rem;color:#64748b}.sum .v{font-size:1.05rem;font-weight:800;margin-top:2px}
+  .empty{text-align:center;color:#94a3b8;padding:26px;font-size:.85rem}
+  .note{background:#fef9c3;border:1px solid #fde047;padding:9px 11px;border-radius:9px;font-size:.74rem;color:#854d0e;margin-bottom:12px}
+  .tag{display:inline-block;font-size:.66rem;padding:2px 8px;border-radius:20px;background:#e0e7ff;color:#3730a3;margin-left:6px}
+  .tag.promo{background:#fde68a;color:#92400e}
+  .tag.own{background:#dcfce7;color:#166534}
+  .pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .pill{padding:7px 13px;border-radius:20px;border:1px solid #cbd5e1;background:#fff;font-size:.77rem;cursor:pointer;white-space:nowrap}
+  .pill.on{background:#0f172a;color:#fff;border-color:#0f172a}
+  .subnav{display:flex;gap:6px;margin-bottom:14px;background:#e2e8f0;padding:4px;border-radius:12px}
+  .subnav button{flex:1;border:none;background:none;padding:9px;border-radius:9px;font-size:.84rem;font-weight:700;color:#64748b;cursor:pointer}
+  .subnav button.on{background:#fff;color:#0f172a;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  h3{font-size:.95rem;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+  .sec-head{cursor:pointer;justify-content:space-between;margin-bottom:0;user-select:none}
+  .sec-head.open{margin-bottom:10px}
+  .sec-arr{font-size:.78rem;color:#64748b;font-weight:600;display:flex;align-items:center;gap:4px}
+  .sec-peek{font-size:.66rem;color:#94a3b8;font-weight:500}
+  .chartbox{position:relative;height:240px;margin-top:6px}
+  .capitem{padding:11px 0;border-bottom:1px solid #f1f5f9}
+  .capitem:last-child{border-bottom:none}
+  .caphead{display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:5px}
+  .capbar{height:9px;background:#e2e8f0;border-radius:20px;overflow:hidden}
+  .capfill{height:100%;border-radius:20px;transition:width .4s}
+  .pcard{border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:10px;background:#fff;position:relative;overflow:hidden}
+  .pcard.on{border-color:#fbbf24;background:linear-gradient(135deg,#fffbeb,#fff)}
+  .pcard .ribbon{position:absolute;top:0;right:0;background:#16a34a;color:#fff;font-size:.6rem;padding:3px 22px;transform:rotate(40deg) translate(20px,-2px);font-weight:700}
+  .pcard .ribbon.dead{background:#cbd5e1}
+  .pcard .pn{font-size:.95rem;font-weight:800}
+  .pcard .pc{font-size:.74rem;color:#64748b;margin-top:2px}
+  .pcard .rate{font-size:1.5rem;font-weight:900;color:#d97706;margin:6px 0}
+  .pcard .meta{font-size:.72rem;color:#475569}
+  .pcard .bar{height:6px;background:#fde68a;border-radius:20px;margin-top:8px;overflow:hidden}
+  .pcard .bar i{display:block;height:100%;background:#f59e0b;border-radius:20px}
+  /* ===== 發現 Discover ===== */
+  .disc-hero{border-radius:16px;padding:18px;color:#fff;background:linear-gradient(135deg,#7c3aed,#4f46e5);margin-bottom:14px;position:relative;overflow:hidden}
+  .disc-hero .ht{font-size:.68rem;font-weight:700;opacity:.9;letter-spacing:.5px}
+  .disc-hero .hh{font-size:1.25rem;font-weight:900;margin-top:4px}
+  .disc-hero .hd{font-size:.78rem;opacity:.92;margin-top:5px}
+  .disc-hero .hb{display:inline-block;margin-top:11px;background:rgba(255,255,255,.22);padding:7px 14px;border-radius:20px;font-size:.76rem;font-weight:700;cursor:pointer}
+  .acard{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:13px;margin-bottom:10px;display:flex;gap:12px;align-items:center;cursor:pointer;transition:.15s}
+  .acard:active{transform:scale(.99)}
+  .acard .ae{font-size:2rem;flex:0 0 auto;width:52px;height:52px;border-radius:12px;background:#f1f5f9;display:flex;align-items:center;justify-content:center}
+  .acard .ai{flex:1;min-width:0}
+  .acard .atag{display:inline-block;font-size:.62rem;font-weight:700;padding:2px 9px;border-radius:20px;background:#ede9fe;color:#6d28d9}
+  .acard .atitle{font-size:.92rem;font-weight:800;margin-top:5px;color:#1e293b}
+  .acard .alead{font-size:.72rem;color:#64748b;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .acard .ameta{font-size:.64rem;color:#94a3b8;margin-top:4px}
+  .acard .achev{color:#cbd5e1;font-size:1rem;flex:0 0 auto}
+  .art-read{font-size:.86rem;color:#334155;line-height:1.75}
+  .art-read p{margin-bottom:12px}
+  .art-read h4{font-size:.92rem;color:#0f172a;margin:16px 0 6px;font-weight:800}
+  /* ===== credit card visual ===== */
+  .ccard{border-radius:10px;padding:9px 12px;color:#1e293b;position:relative;border:1px solid #e2e8f0;background:#fff;min-height:56px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .ccard .strip{position:absolute;left:0;top:0;bottom:0;width:4px;background:#cbd5e1;border-radius:10px 0 0 10px}
+  .ccard.en .strip{background:#16a34a}
+  .cc-top{display:flex;justify-content:space-between;align-items:center}
+  .cc-name{font-size:.84rem;font-weight:800;letter-spacing:.2px}
+  .cc-bot{display:flex;justify-content:space-between;align-items:flex-end}
+  .cc-type{font-size:.66rem;color:#64748b;margin-top:1px}
+  .cc-net{display:flex;align-items:center}
+  .wswitch{width:38px;height:22px;border-radius:20px;background:#cbd5e1;position:relative;cursor:pointer;flex:0 0 auto;transition:.25s}
+  .wswitch.on{background:#22c55e}
+  .wswitch i{position:absolute;top:2.5px;left:2.5px;width:17px;height:17px;background:#fff;border-radius:50%;transition:.25s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .wswitch.on i{left:18.5px}
+  .wallet-item{margin-bottom:9px;transition:.3s}
+  .wallet-item.off .ccard{opacity:.55}
+  .hl-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px;padding:0 2px}
+  .hl{font-size:.65rem;padding:2px 8px;border-radius:20px;background:#f1f5f9;color:#334155;font-weight:600;border:1px solid #e2e8f0}
+  .hl.gold{background:#fef3c7;color:#92400e;border-color:#fde68a}
+  .iconbtn{font-size:.85rem;cursor:pointer;padding:2px 7px;border-radius:8px;background:#fff;border:1px solid #e2e8f0;line-height:1}
+  .expand-arr{margin-left:auto;font-size:.7rem;color:#475569;cursor:pointer;user-select:none;display:flex;align-items:center;gap:3px;font-weight:600}
+  .wbody{margin-top:9px;padding:11px;background:#f8fafc;border:1px solid #eef2f7;border-radius:11px;animation:slidein .22s ease}
+  @keyframes slidein{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .wtools{display:flex;align-items:center;gap:8px}
+  .wtools .move{width:34px;height:34px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;font-size:1rem;cursor:pointer;color:#475569}
+  .wtools .move:disabled{opacity:.3;cursor:default}
+  .wtools .spacer{flex:1}
+  .addrow{display:flex;justify-content:space-between;align-items:center;padding:11px;border:1px solid #e2e8f0;border-radius:11px;margin-bottom:8px}
+  .search{position:relative;margin-bottom:11px}
+  .search input{padding-left:34px}
+  .search .si{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:.9rem;color:#94a3b8}
+  .combo-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:6px}
+  .ccell{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:11px 8px;text-align:center}
+  .ccell.hot{background:#ecfdf5;border-color:#a7f3d0}
+  .ccell .e{font-size:1.45rem}
+  .ccell .cat{font-size:.72rem;color:#64748b;margin:4px 0 2px}
+  .ccell .cn{font-size:.7rem;font-weight:600;min-height:28px;display:flex;align-items:center;justify-content:center;color:#334155}
+  .ccell .rt{font-weight:800;font-size:1rem}
+  .ccell .rt.cash{color:#16a34a}.ccell .rt.mile{color:#2563eb}
+  .ccell .none{font-size:.72rem;color:#cbd5e1;font-weight:600}
+  .bankgrp{background:#fff;border:1px solid #e2e8f0;border-radius:14px;margin-bottom:12px;overflow:hidden}
+  .bankgrp-head{display:flex;align-items:center;justify-content:space-between;padding:12px 13px;background:#f8fafc;border-bottom:1px solid #e2e8f0;gap:8px}
+  .bankgrp-head .bn{font-weight:800;font-size:.9rem;display:flex;align-items:center;gap:6px;min-width:0}
+  .bn .cnt{font-size:.62rem;background:#e2e8f0;border-radius:10px;padding:2px 8px;color:#475569;font-weight:600;white-space:nowrap}
+  .progbtn{display:flex;align-items:center;gap:6px;background:#eef2f7;border:none;border-radius:18px;padding:7px 10px;font-size:.68rem;font-weight:700;color:#475569;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+  .progbtn .pdot{width:9px;height:9px;border-radius:50%;background:#cbd5e1}
+  .progbtn.active .pdot{background:#16a34a}
+  .bankgrp-body{padding:11px}
+  .rankrow{display:flex;align-items:center;gap:11px;padding:11px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px;background:#fff}
+  .rankrow.top{border-color:#fbbf24;background:linear-gradient(135deg,#fffbeb,#fff)}
+  .medal{font-size:1.3rem;flex:0 0 34px;text-align:center;font-weight:800;color:#94a3b8}
+  .rankrow .info{flex:1;min-width:0}
+  .rankrow .rn{font-size:.88rem;font-weight:700}
+  .rankrow .rd{font-size:.7rem;color:#64748b}
+  .rankrow .rbar{height:6px;background:#e2e8f0;border-radius:20px;margin-top:5px;overflow:hidden}
+  .rankrow .rbar i{display:block;height:100%;background:#16a34a;border-radius:20px}
+  .rankrow .rv{flex:0 0 auto;text-align:right;font-weight:800;color:#16a34a;font-size:.9rem}
+  .dbcard{border:1px solid #e2e8f0;border-radius:13px;margin-bottom:9px;background:#fff;overflow:hidden}
+  .dbhead{display:flex;align-items:center;gap:11px;padding:13px;cursor:pointer}
+  .dbdot{flex:0 0 38px;height:38px;border-radius:9px;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:1.1rem}
+  .dbhead .dn{font-size:.9rem;font-weight:700}
+  .dbhead .dd{font-size:.7rem;color:#64748b}
+  .dbhead .arr{margin-left:auto;color:#94a3b8;font-size:.8rem}
+  .dbbody{padding:0 13px 13px;font-size:.78rem;color:#334155;border-top:1px solid #f1f5f9}
+  .dbbody .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+  .dbbody .kv{background:#f8fafc;border-radius:8px;padding:7px 9px}
+  .dbbody .kv b{display:block;font-size:.66rem;color:#94a3b8;font-weight:600}
+  .rebline{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #eef2f7}
+  .rebline span:last-child{font-weight:800;color:#16a34a}
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.25s;z-index:50}
+  .mask.show{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;max-width:780px;margin:0 auto;background:#f1f5f9;border-radius:20px 20px 0 0;transform:translateY(100%);transition:.3s cubic-bezier(.2,.8,.2,1);z-index:60;max-height:90vh;overflow-y:auto}
+  .sheet.show{transform:translateY(0)}
+  .grab{width:42px;height:5px;border-radius:3px;background:#cbd5e1;margin:10px auto 4px}
+  .sheet-pad{padding:8px 16px 30px;position:relative}
+  .close-x{position:absolute;right:14px;top:6px;font-size:1.3rem;color:#94a3b8;cursor:pointer;z-index:2}
+  .dateitem{background:#fff;border:1px solid #e2e8f0;border-radius:11px;padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .dateitem .l{font-size:.85rem;font-weight:600}
+  .dateitem .v{font-weight:700}.dateitem .v.warn{color:#dc2626}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}
+  .kv2{background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;font-size:.82rem;font-weight:700}
+  .kv2 b{display:block;font-size:.64rem;color:#94a3b8;font-weight:600;margin-bottom:2px}
+  .conv{background:#eef2ff;border-radius:11px;padding:11px;margin:10px 0}
+  .conv .ct{font-weight:800;font-size:.85rem;color:#3730a3}
+  .conv .cd{font-size:.72rem;color:#475569;margin-top:2px}
+  .sheet-foot{margin-top:16px;display:flex;gap:10px}
+  .sheet-foot .btn{margin-top:0}
+  .lblp{font-weight:800;font-size:.85rem;margin:14px 0 6px}
+  .pdesc{font-size:.74rem;color:#64748b;margin-bottom:10px;line-height:1.5}
+  .stepper{background:#fff;border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;display:flex;align-items:center;margin-bottom:8px}
+  .stepper .si{flex:1}.stepper .si .t{font-weight:700;font-size:.85rem}.stepper .si .s{font-size:.66rem;color:#64748b}
+  .stepper .ct{display:flex;align-items:center;gap:8px}
+  .sbtn{width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .sval{width:34px;text-align:center;font-weight:800;font-size:.85rem}
+  .allocnote{text-align:right;font-size:.74rem;color:#64748b;margin-bottom:6px}
+  .lvlgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+  .lvl{background:#fff;border:2px solid #e2e8f0;border-radius:11px;padding:12px 0;text-align:center;font-weight:700;font-size:.8rem;cursor:pointer}
+  .lvl.sel{border-color:#0f172a}
+  .offerrow{display:flex;justify-content:space-between;align-items:center;padding:11px;border:1px solid #e2e8f0;border-radius:11px;margin-bottom:8px;background:#fff}
+  .offerrow .on{font-weight:700;font-size:.85rem}
+  .offerrow .od{font-size:.7rem;color:#64748b;margin-top:3px}
+  .obadge{font-size:.62rem;font-weight:700;padding:3px 9px;border-radius:10px;white-space:nowrap}
+  .b-live{background:#dcfce7;color:#166534}.b-dead{background:#e2e8f0;color:#64748b}
+  .nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #e2e8f0;z-index:20;box-shadow:0 -2px 8px rgba(0,0,0,.04);max-width:780px;margin:0 auto}
+  .nav button{flex:1;border:none;background:none;padding:9px 2px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;color:#94a3b8;font-size:.62rem}
+  .nav button.on{color:#16a34a;font-weight:700}
+  .nav .ic{font-size:1.2rem;line-height:1}
+  /* 中間凸起：我的錢包 */
+  .nav button.center{position:relative}
+  .nav button.center .ic{width:46px;height:46px;border-radius:50%;background:#cbd5e1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-top:-22px;box-shadow:0 3px 8px rgba(0,0,0,.2);transition:.2s}
+  .nav button.center.on .ic{background:linear-gradient(135deg,#16a34a,#15803d);transform:scale(1.05)}
+</style>
+</head>
+<body>
+<div class="top"><h1>💳 CardWise</h1><div class="sub">總覽 · 優惠 · 我的錢包 · 發現 · Cards。數據為範例,請核實官方條款。</div></div>
+
+<!-- ===== 總覽 ===== -->
+<div class="page" id="p-home">
+  <div class="subnav">
+    <button class="on" onclick="goSec('rec',this)">📝 記帳</button>
+    <button onclick="goSec('cap',this)">🎯 額度</button>
+    <button onclick="goSec('report',this)">📈 報表</button>
+  </div>
+  <div id="sec-rec">
+    <div class="card">
+      <h3>📝 新增記帳</h3>
+      <label>日期</label><input type="date" id="t-date">
+      <div class="row">
+        <div><label>金額 (HKD)</label><input type="number" id="t-amt" placeholder="0" inputmode="decimal"></div>
+        <div><label>類別</label><select id="t-cat"></select></div>
+      </div>
+      <div class="row">
+        <div><label>用哪張卡</label><select id="t-card"></select></div>
+        <div><label>透過</label><select id="t-platform"></select></div>
+      </div>
+      <label>商戶／備註</label><input type="text" id="t-mer" placeholder="例：HKTVmall">
+      <div class="rec"><h4>💡 即時最佳推薦(只計錢包內啟用中的卡)</h4><div id="t-rec-list"></div></div>
+      <button class="btn" onclick="addTxn()">＋ 儲存記帳</button>
+    </div>
+    <div class="sum">
+      <div class="box"><div class="k">總支出</div><div class="v" id="s-spend">$0</div></div>
+      <div class="box"><div class="k">總回贈</div><div class="v" style="color:#16a34a" id="s-reb">$0</div></div>
+      <div class="box"><div class="k">總手續費</div><div class="v" style="color:#ef4444" id="s-fee">$0</div></div>
+    </div>
+    <div id="txn-list"></div>
+  </div>
+  <div id="sec-cap" class="hide">
+    <div class="card">
+      <h3>🎯 本月高回贈額度</h3>
+      <label>選擇月份</label><select id="cap-month" onchange="renderCaps()"></select>
+      <p style="font-size:.72rem;color:#64748b;margin-top:6px">進度條顯示各卡各類別「高回贈消費」的本月使用情況。超出上限後該類別只計基本回贈。</p>
+    </div>
+    <div class="card"><div id="cap-list"></div></div>
+  </div>
+  <div id="sec-report" class="hide">
+    <div class="card">
+      <h3>📈 月結報表</h3>
+      <label>選擇月份</label><select id="r-month" onchange="renderReport()"></select>
+      <div class="sum" style="margin-top:12px">
+        <div class="box"><div class="k">支出</div><div class="v" id="r-spend">$0</div></div>
+        <div class="box"><div class="k">淨回贈</div><div class="v" style="color:#16a34a" id="r-net">$0</div></div>
+        <div class="box"><div class="k">實質回贈率</div><div class="v" style="color:#2563eb" id="r-rate">0%</div></div>
+      </div>
+    </div>
+    <div class="card"><h3>📊 每月走勢</h3><div class="chartbox"><canvas id="c-trend"></canvas></div></div>
+    <div class="card"><h3>🥧 本月支出類別佔比</h3><div class="chartbox"><canvas id="c-cat"></canvas></div></div>
+    <div class="card"><h3>💳 卡片回贈比較</h3><div class="chartbox"><canvas id="c-pay"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ===== 優惠 ===== -->
+<div class="page hide" id="p-promo">
+  <div class="note">⚠️ 限時優惠在有效期內自動疊加於基本回贈之上。下方為範例,請核實官方登記要求與上限。</div>
+  <button class="toggle" onclick="toggleForm('pr-form',this,'➕ 新增限時優惠')">➕ 新增限時優惠</button>
+  <div class="card hide" id="pr-form">
+    <label>優惠名稱</label><input type="text" id="pr-name" placeholder="例：夏日網購額外回贈">
+    <label>適用卡</label><select id="pr-card"></select>
+    <label>適用類別</label><select id="pr-cat"></select>
+    <div class="row">
+      <div><label>額外回贈率</label><input type="number" id="pr-rate" placeholder="3" inputmode="decimal"></div>
+      <div><label>單位</label><select id="pr-unit"><option value="percent">% 額外</option><option value="HKD_per_mile_boost">$/里 加碼</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>開始日</label><input type="date" id="pr-from"></div>
+      <div><label>結束日</label><input type="date" id="pr-to"></div>
+    </div>
+    <label>條件備註</label><input type="text" id="pr-cond" placeholder="例：需登記,每月上限HKD300">
+    <button class="btn blue" onclick="addPromo()">＋ 新增優惠</button>
+  </div>
+  <div class="pills" id="promo-filter"></div>
+  <div id="promo-list"></div>
+</div>
+
+<!-- ===== 我的錢包 (My Cards) ===== -->
+<div class="page hide" id="p-wallet">
+  <div class="note">👛 My Cards：管理你持有的信用卡。卡片按銀行分組,可開關啟用、調整優先,並查看每張卡的到期日(📅)、詳細回贈(❓)及該銀行獎賞計劃(⚙️)。只有「啟用中」的卡會用於記帳推薦。</div>
+  <div class="card">
+    <h3 class="sec-head" id="woffers-head" onclick="toggleSection('woffers-body','woffers-head')">
+      <span>🎟 我的優惠</span>
+      <span class="sec-arr"><span class="sec-peek" id="woffers-peek"></span>展開 ▼</span>
+    </h3>
+    <div id="woffers-body" class="hide">
+      <div id="wallet-offers"></div>
+      <button class="btn gold" onclick="openAddOffer()">＋ 新增優惠(特選 / Campaign)</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3 class="sec-head" id="wcombo-head" onclick="toggleSection('wcombo-body','wcombo-head')">
+      <span>💳 我嘅信用卡組合</span>
+      <span class="sec-arr"><span class="sec-peek" id="wcombo-peek"></span>展開 ▼</span>
+    </h3>
+    <div id="wcombo-body" class="hide">
+      <p style="font-size:.72rem;color:#64748b;margin-bottom:8px">根據錢包內啟用中的卡,顯示每個消費類別嘅最佳選擇。</p>
+      <div class="subnav" id="combo-tabs">
+        <button class="on" onclick="setComboTab('cash',this)">💰 現金回贈</button>
+        <button onclick="setComboTab('mile',this)">✈️ 飛行里數</button>
+      </div>
+      <div class="combo-grid" id="combo-grid"></div>
+    </div>
+  </div>
+  <div id="wallet-cards"></div>
+  <div class="card">
+    <h3>➕ 加入卡片到錢包</h3>
+    <div class="search"><span class="si">🔍</span><input id="wallet-search" placeholder="搜尋銀行或卡名…" oninput="filterWalletAdd()"></div>
+    <div id="wallet-add-list"></div>
+  </div>
+</div>
+
+<!-- ===== 發現 Discover ===== -->
+<div class="page hide" id="p-discover">
+  <div class="disc-hero">
+    <div class="ht">編輯精選 · 每週更新</div>
+    <div class="hh">慳錢攻略 & 信用卡情報</div>
+    <div class="hd">睇文章、學技巧、賺盡每一蚊回贈</div>
+    <span class="hb" onclick="openArticle(1)">立即閱讀本週精選 →</span>
+  </div>
+  <div class="pills" id="disc-filter"></div>
+  <div id="disc-list"></div>
+</div>
+
+<!-- ===== Cards (排行榜 + 卡片庫) ===== -->
+<div class="page hide" id="p-cards">
+  <div class="subnav">
+    <button class="on" onclick="goCardSec('lb',this)">🏆 回贈排行榜</button>
+    <button onclick="goCardSec('db',this)">📇 卡片庫</button>
+  </div>
+  <div id="cs-lb">
+    <div class="card">
+      <h3>🏆 回贈排行榜</h3>
+      <p style="font-size:.72rem;color:#64748b;margin-bottom:8px">選擇消費類別,系統按每 $100 直接刷卡的回贈價值排名(含限時優惠)。</p>
+      <div class="pills" id="lb-filter"></div>
+    </div>
+    <div class="card"><div id="lb-list"></div></div>
+  </div>
+  <div id="cs-db" class="hide">
+    <button class="toggle" onclick="toggleForm('db-form',this,'➕ 新增自訂卡片')">➕ 新增自訂卡片</button>
+    <div class="card hide" id="db-form">
+      <div class="row"><div><label>銀行</label><input id="db-bank" placeholder="例：東亞BEA"></div><div><label>卡名</label><input id="db-name" placeholder="例：i-Titanium"></div></div>
+      <div class="row"><div><label>類型</label><select id="db-type"><option>信用卡</option><option>扣賬卡</option></select></div><div><label>網絡</label><select id="db-net"><option>Visa</option><option>Mastercard</option><option>UnionPay</option><option>Amex</option></select></div></div>
+      <div class="row"><div><label>年薪要求</label><input type="number" id="db-income" placeholder="0"></div><div><label>年費</label><input type="number" id="db-fee" placeholder="0"></div></div>
+      <div class="row"><div><label>回贈類型</label><select id="db-rtype"><option value="cash">現金回贈</option><option value="miles">里數</option></select></div><div><label>基本回贈率%</label><input type="number" id="db-base" placeholder="1"></div></div>
+      <div class="row"><div><label>主要類別</label><select id="db-cat"></select></div><div><label>該類別回贈率%</label><input type="number" id="db-catrate" placeholder="0"></div></div>
+      <button class="btn blue" onclick="addCard()">＋ 加入卡片庫</button>
+    </div>
+    <div id="db-list"></div>
+    <div class="card">
+      <h3>📤 匯出資料</h3>
+      <button class="btn" onclick="exportXlsx()">⬇️ 下載 Excel (.xlsx) · 全部工作表</button>
+      <button class="btn gray" onclick="exportCsv()">⬇️ 下載全部 CSV</button>
+      <p style="font-size:.72rem;color:#94a3b8;margin-top:8px">沙盒下載與 CDN 可能受限,若無反應請把程式碼複製到本機瀏覽器執行。</p>
+    </div>
+  </div>
+</div>
+
+<div class="nav" id="nav"></div>
+
+<!-- ===== Bottom Sheets ===== -->
+<div class="mask" id="mask" onclick="closeAll()"></div>
+<div class="sheet" id="sheetDate"><div class="grab"></div><span class="close-x" onclick="closeAll()">✕</span><div class="sheet-pad" id="date-body"></div></div>
+<div class="sheet" id="sheetInfo"><div class="grab"></div><span class="close-x" onclick="closeAll()">✕</span><div class="sheet-pad" id="info-body"></div></div>
+<div class="sheet" id="sheetProg"><div class="grab"></div><span class="close-x" onclick="closeAll()">✕</span><div class="sheet-pad" id="prog-body"></div></div>
+<div class="sheet" id="sheetAdd"><div class="grab"></div><span class="close-x" onclick="closeAll()">✕</span><div class="sheet-pad" id="add-body"></div></div>
+<div class="sheet" id="sheetArticle"><div class="grab"></div><span class="close-x" onclick="closeAll()">✕</span><div class="sheet-pad" id="article-body"></div></div>
+
+<script>
+const PLATFORMS=[
+ {id:"DIRECT",name:"直接拍卡",icon:"💳",color:"#475569"},
+ {id:"WECHAT",name:"WeChat Pay",icon:"💚",color:"#22c55e"},
+ {id:"ALIPAY",name:"AlipayHK",icon:"🔵",color:"#2563eb"},
+ {id:"APPLE",name:"Apple Pay",icon:"🍎",color:"#1e293b"},
+ {id:"GOOGLE",name:"Google Pay",icon:"🤖",color:"#ea4335"},
+ {id:"PAYME",name:"PayMe",icon:"💜",color:"#a855f7"},
+ {id:"OCTOPUS",name:"八達通",icon:"🐙",color:"#0891b2"}
+];
+function netBadge(net){return '<span style="font-size:.64rem;font-weight:700;color:#94a3b8;letter-spacing:.6px">'+String(net).toUpperCase()+'</span>';}
+
+const DATA={
+ Cards:[
+  ["card_id","bank","card_name","card_type","is_virtual_bank","network","min_annual_income","annual_fee","annual_fee_waiver","rebate_type","base_rebate_rate","mile_program","official_url","last_verified_date"],
+  ["HSBC_RED_001","滙豐HSBC","Red Card","信用卡","否","Visa",150000,0,"永久免年費","cash",1,"","https://待填","2026-06-24"],
+  ["SC_SMART_001","渣打StanChart","Smart Card","信用卡","否","Mastercard",96000,0,"永久免年費","cash",1,"","https://待填","2026-06-24"],
+  ["MOX_CARD_001","Mox","Mox Credit","信用卡","是","Mastercard",0,0,"永久免年費","cash",1,"","https://待填","2026-06-24"],
+  ["CITI_OCTOPUS_001","花旗Citi","Octopus Card","信用卡","否","Visa",120000,0,"永久免年費","cash",1,"","https://待填","2026-06-24"],
+  ["HSBC_VS_001","滙豐HSBC","VS Card","信用卡","否","Visa",360000,2000,"首年免年費","miles",0,"Asia Miles","https://待填","2026-06-24"],
+  ["SC_CATHAY_001","渣打StanChart","國泰Mastercard","信用卡","否","Mastercard",180000,2000,"簽賬滿額豁免","miles",0,"Asia Miles","https://待填","2026-06-24"]
+ ],
+ Category_Rebates:[
+  ["card_id","category","merchant_name","rebate_rate","rebate_unit","spending_cap","min_spend","need_registration","region"],
+  ["HSBC_RED_001","網上簽賬","",4,"percent",10000,0,"否","all"],
+  ["HSBC_RED_001","超市","",2,"percent",10000,0,"否","local"],
+  ["SC_SMART_001","餐飲","",5,"percent",3000,0,"是","local"],
+  ["SC_SMART_001","網上簽賬","",5,"percent",3000,0,"是","all"],
+  ["MOX_CARD_001","所有簽賬","",1,"percent",0,0,"否","all"],
+  ["MOX_CARD_001","指定商戶","HKTVmall",5,"percent",2000,0,"否","local"],
+  ["CITI_OCTOPUS_001","八達通","",1,"percent",0,0,"否","local"],
+  ["HSBC_VS_001","海外簽賬","",2,"HKD_per_mile",0,0,"否","overseas"],
+  ["HSBC_VS_001","本地簽賬","",4,"HKD_per_mile",0,0,"否","local"],
+  ["SC_CATHAY_001","餐飲","",4,"HKD_per_mile",0,0,"否","local"],
+  ["SC_CATHAY_001","本地簽賬","",6,"HKD_per_mile",0,0,"否","local"],
+  ["SC_CATHAY_001","海外簽賬","",4,"HKD_per_mile",0,0,"否","overseas"]
+ ],
+ Special_Payments:[
+  ["card_id","payment_type","is_eligible","rebate_rate","rebate_unit","platform","monthly_cap","remarks"],
+  ["SC_SMART_001","bill_payment","是",1,"percent","銀行網站",2000,"需經指定平台"],
+  ["MOX_CARD_001","bill_payment","是",1,"percent","銀行App",0,"享基本回贈"],
+  ["MOX_CARD_001","tax_payment","是",1,"percent","銀行App",0,"享基本回贈"],
+  ["CITI_OCTOPUS_001","octopus_aavs","是",1,"percent","八達通",500,"自動增值享回贈"]
+ ],
+ Promotions:[
+  ["promo_id","card_id","promo_name","category","extra_rebate_rate","rebate_unit","start_date","end_date","conditions","official_url"],
+  ["PROMO_001","HSBC_RED_001","夏日網購額外回贈","網上簽賬",3,"percent","2026-06-01","2026-08-31","需登記每月上限HKD300","https://待填"],
+  ["PROMO_002","SC_SMART_001","餐飲雙倍賞","餐飲",5,"percent","2026-07-01","2026-09-30","需登記","https://待填"],
+  ["PROMO_003","SC_CATHAY_001","本地簽賬里數激賞","本地簽賬",2,"HKD_per_mile_boost","2026-06-15","2026-07-31","需登記每月上限HKD8000","https://待填"]
+ ],
+ Mile_Value:[
+  ["mile_program","hkd_value_per_mile","note","last_verified_date"],
+  ["Asia Miles",0.15,"參考估值待核實","2026-06-24"],
+  ["Avios",0.13,"參考估值待核實","2026-06-24"],
+  ["KrisFlyer",0.12,"參考估值待核實","2026-06-24"]
+ ],
+ Card_Platform_Rules:[
+  ["card_id","platform","is_linked","rebate_rate","fee_rate","remarks"],
+  ["HSBC_RED_001","APPLE","是","inherit",0,"同實體刷卡"],
+  ["HSBC_RED_001","GOOGLE","是","inherit",0,"同實體刷卡"],
+  ["HSBC_RED_001","WECHAT","是",0,0,"增值消費不享額外回贈"],
+  ["HSBC_RED_001","ALIPAY","是",0,0,"增值消費不享額外回贈"],
+  ["SC_SMART_001","APPLE","是","inherit",0,"同實體刷卡"],
+  ["SC_SMART_001","WECHAT","是",1,0,"只享基本回贈"],
+  ["SC_SMART_001","ALIPAY","是",1,0,"只享基本回贈"],
+  ["MOX_CARD_001","APPLE","是","inherit",0,"同實體刷卡"],
+  ["MOX_CARD_001","GOOGLE","是","inherit",0,"同實體刷卡"],
+  ["MOX_CARD_001","WECHAT","是",1,0,"享基本回贈"],
+  ["MOX_CARD_001","PAYME","是",1,0,"享基本回贈"]
+ ],
+ MyWallet:[
+  ["card_id","added_date","enabled"],
+  ["HSBC_RED_001","2026-06-24","是"],
+  ["HSBC_VS_001","2026-06-24","是"],
+  ["SC_SMART_001","2026-06-24","是"],
+  ["MOX_CARD_001","2026-06-24","是"]
+ ],
+ Transactions:[
+  ["txn_id","date","amount","category","payment_method","via_platform","merchant","rebate_hkd","fee_hkd","net_hkd","applied_promo","card_id"]
+ ]
+};
+const CATS=["餐飲","網上簽賬","超市","本地簽賬","海外簽賬","八達通","指定商戶","所有簽賬"];
+
+/* ===== 發現：文章資料(可自行增刪)===== */
+const ARTICLES=[
+ {id:1,tag:"攻略",emoji:"🍽️",title:"餐飲回贈邊張卡最強?",lead:"比較熱門卡食飯回贈率,搵出最抵之選",date:"2026-06-20",read:"4 分鐘",
+  body:`<p>想食飯都賺到盡,首先要識分「基本回贈」同「類別加碼」。市面唔少卡喺餐飲類別有額外加碼,但通常附帶<b>登記要求</b>同<b>每月上限</b>。</p>
+  <h4>1. 留意每月上限</h4><p>例如某卡餐飲 5% 回贈,但每月高回贈簽賬上限 HK$3,000,即係最多賺 HK$150,超出部分跌返做基本 1%。你可以喺「我的錢包 → 額度」一頁睇返本月用咗幾多。</p>
+  <h4>2. 記得登記</h4><p>好多餐飲優惠要每季 / 每月喺銀行 App 重新登記先生效,唔登記就只計基本回贈,非常蝕底。</p>
+  <h4>3. 配合限時優惠疊加</h4><p>銀行不時推出「餐飲雙倍賞」呢類限時 campaign,有效期內會自動疊加喺基本回贈之上。記得睇返「優惠」頁有冇進行中嘅活動。</p>
+  <p>小提示:用「Cards → 回贈排行榜」揀「餐飲」類別,即刻睇到邊張卡每 $100 回贈最高。</p>`},
+ {id:2,tag:"里數",emoji:"✈️",title:"新手儲 Asia Miles 入門",lead:"由零開始,3 個月儲夠一程短途機票",date:"2026-06-18",read:"5 分鐘",
+  body:`<p>里數卡同現金回贈卡邏輯好唔同。重點睇「<b>每里所需港元</b>」——數字越低越抵。</p>
+  <h4>常見水平</h4><p>本地簽賬約 HK$4/里、海外簽賬約 HK$2/里 係常見水平。即係海外碌卡儲里數通常比本地划算。</p>
+  <h4>點先儲得快?</h4><p>一,集中喺一個里數計劃(例如 Asia Miles),唔好分散;二,把握迎新獎賞同限時加碼;三,大額支出(如旅行、電器)用里數卡碌。</p>
+  <h4>幾時值得換?</h4><p>短途來回約需 12,000 里。配合迎新,新手通常 2–3 個月就儲到。換之前留意里數有效期,唔好過期作廢。</p>
+  <p>本 App 內每里以參考估值換算成港元,方便你同現金回贈卡直接比較邊張著數。</p>`},
+ {id:3,tag:"理財",emoji:"💡",title:"年費卡值唔值得養?",lead:"計清楚回贈 vs 年費先好決定",date:"2026-06-15",read:"3 分鐘",
+  body:`<p>一張年費 HK$2,000 嘅卡,若回贈率比免年費卡高 2%,你每年要簽夠 HK$100,000 先打和。</p>
+  <h4>三步判斷</h4><p>第一步,睇返「總覽 → 報表」你過去幾個月嘅實際總支出。第二步,估算高年費卡會多賺幾多回贈。第三步,扣除年費後仲有冇著數。</p>
+  <h4>新手建議</h4><p>好多高年費卡提供「首年免年費」或「簽滿額豁免」。可以先試一年,睇下使唔使得着,唔啱明年取消或叫銀行 waive。</p>
+  <p>喺「我的錢包」撳每張卡嘅 📅,可以睇到年費到期日,提你及早決定。</p>`},
+ {id:4,tag:"安全",emoji:"🔒",title:"網購防盜刷 5 個習慣",lead:"保護你張卡,由小事做起",date:"2026-06-12",read:"3 分鐘",
+  body:`<p>賺回贈之餘,安全更重要。養成以下習慣,可以大幅降低被盜刷風險。</p>
+  <h4>五個習慣</h4><p>一,開啟交易即時通知,任何簽賬即刻知;二,網購盡量用虛擬卡號或單次限額;三,唔好喺公共 Wi-Fi 輸入卡資料;四,定期對返月結單;五,發現可疑交易立即致電銀行止付。</p>
+  <p>另外,扣賬卡(debit)直接扣存款,被盜時追討較麻煩,網購建議優先用信用卡。</p>`},
+ {id:5,tag:"優惠情報",emoji:"🔥",title:"本季限時優惠懶人包",lead:"一文睇晒進行中嘅加碼活動",date:"2026-06-10",read:"2 分鐘",
+  body:`<p>銀行每季都會出唔同限時優惠,錯過咗就少賺。本 App 已幫你整合喺「優惠」頁。</p>
+  <h4>點樣唔錯過?</h4><p>進入「優惠」頁可按類別篩選,進行中嘅活動會有「🔥進行中」標示同剩餘時間進度條。屬於你錢包卡片嘅優惠,亦會喺「我的錢包 → 我的優惠」集中顯示。</p>
+  <p>記得大部分優惠都要<b>事先登記</b>,睇到啱用嘅就即刻去銀行 App 登記啦。</p>`}
+];
+let discFilter="全部";
+
+const CARDDATES={
+ HSBC_RED_001 :{exp:"2027 / 05",fee:"永久免年費",cut:"—",cold:"2025 / 12 / 01",stmt:"每月 26 號",due:"2026 / 07 / 18"},
+ HSBC_VS_001  :{exp:"2027 / 03",fee:"2026 / 09 / 12",cut:"2026 / 08 / 12",cold:"2025 / 11 / 15",stmt:"每月 08 號",due:"2026 / 07 / 02"},
+ SC_SMART_001 :{exp:"2028 / 01",fee:"永久免年費",cut:"—",cold:"已過冷河",stmt:"每月 15 號",due:"2026 / 07 / 10"},
+ SC_CATHAY_001:{exp:"2027 / 09",fee:"2026 / 10 / 01",cut:"2026 / 09 / 01",cold:"2026 / 01 / 20",stmt:"每月 20 號",due:"2026 / 07 / 14"},
+ MOX_CARD_001 :{exp:"2029 / 06",fee:"永久免年費",cut:"—",cold:"已過冷河",stmt:"每月 01 號",due:"2026 / 07 / 25"},
+ CITI_OCTOPUS_001:{exp:"2027 / 11",fee:"永久免年費",cut:"—",cold:"已過冷河",stmt:"每月 05 號",due:"2026 / 07 / 28"}
+};
+function cardDates(id){return CARDDATES[id]||{exp:"—",fee:"—",cut:"—",cold:"—",stmt:"—",due:"—"};}
+
+const BANK_PROG={
+ "滙豐HSBC"     :{type:"hsbc",name:"最紅自主 & Travel Guru"},
+ "渣打StanChart":{type:"generic",name:"Cash Dollars / 里數獎賞"},
+ "Mox"          :{type:"none",name:"無特設計劃"},
+ "花旗Citi"     :{type:"none",name:"Citi 獎賞"}
+};
+const PROG_STATE={
+ "滙豐HSBC"     :{active:true ,alloc:[0,0,0,0,0],guru:2},
+ "渣打StanChart":{active:false,alloc:[0,0,0,0,0],guru:0},
+ "Mox"          :{active:false,alloc:[0,0,0,0,0],guru:0},
+ "花旗Citi"     :{active:false,alloc:[0,0,0,0,0],guru:0}
+};
+
+const $=id=>document.getElementById(id);
+const fmt=n=>"$"+(Math.round(n*100)/100).toLocaleString();
+function cardRow(id){return DATA.Cards.find(x=>x[0]===id);}
+function cardName(id){const r=cardRow(id);return r?r[1]+" "+r[2]:id;}
+function platById(id){return PLATFORMS.find(p=>p.id===id);}
+function mileVal(p){const r=DATA.Mile_Value.find(x=>x[0]===p);return r?r[1]:0.13;}
+function cardMileProg(id){const r=cardRow(id);return r?r[11]:"";}
+function baseRate(id){const r=cardRow(id);return r&&r[9]==="cash"?+r[10]:0;}
+function walletRow(id){return DATA.MyWallet.slice(1).find(r=>r[0]===id);}
+function isOwned(id){return !!walletRow(id);}
+function isEnabled(id){const r=walletRow(id);return r&&r[2]==="是";}
+function getRule(id,plat){return DATA.Card_Platform_Rules.slice(1).find(r=>r[0]===id&&r[1]===plat);}
+function isLinked(id,plat){const r=getRule(id,plat);return r&&r[2]==="是";}
+function activePromos(cardId,cat,ym){return DATA.Promotions.slice(1).filter(p=>p[1]===cardId&&p[3]===cat&&ym>=p[6].slice(0,7)&&ym<=p[7].slice(0,7));}
+function monthUsed(cardId,cat,ym,exclId){return DATA.Transactions.slice(1).filter(t=>t[11]===cardId&&t[3]===cat&&(t[1]||"").slice(0,7)===ym&&t[0]!==exclId).reduce((s,t)=>s+(+t[2]),0);}
+function cardHighlights(id){
+  const c=cardRow(id),rebs=DATA.Category_Rebates.slice(1).filter(r=>r[0]===id&&r[1]!=="所有簽賬");
+  let arr=[];
+  if(c[9]==="cash"){
+    arr=rebs.filter(r=>r[4]==="percent").sort((a,b)=>b[3]-a[3]).slice(0,3).map(r=>r[1]+" "+r[3]+"%");
+    if(!arr.length)arr=["全部 "+c[10]+"%"];
+  }else{
+    arr=rebs.filter(r=>r[4]==="HKD_per_mile").sort((a,b)=>a[3]-b[3]).slice(0,3).map(r=>r[1]+" "+r[3]+"$/里");
+  }
+  return arr;
+}
+
+function calcCard(cardId,cat,amt,ym){
+  let best={val:0,desc:"無回贈",promo:"",cap:0,used:0,avail:0};
+  const prog=cardMileProg(cardId)||"Asia Miles",bR=baseRate(cardId);
+  DATA.Category_Rebates.slice(1).filter(r=>r[0]===cardId&&(r[1]===cat||r[1]==="所有簽賬")).forEach(r=>{
+    const rate=+r[3],cap=+r[5],used=cap>0?monthUsed(cardId,r[1]==="所有簽賬"?cat:r[1],ym):0;
+    const avail=cap>0?Math.max(0,cap-used):Infinity;
+    let v,desc,pname="";
+    if(r[4]==="percent"){
+      const elig=Math.min(amt,avail),over=amt-elig;
+      v=elig*rate/100+over*bR/100;desc=rate+"% 回贈"+(over>0?` (超額$${Math.round(over)}計${bR}%)`:"");
+      activePromos(cardId,r[1],ym).forEach(p=>{if(p[5]==="percent"){v+=elig*(+p[4])/100;desc+=" +"+p[4]+"%優惠";pname=p[2];}});
+    }else{
+      v=(amt/rate)*mileVal(prog);desc=rate+"$/里";
+      activePromos(cardId,r[1],ym).forEach(p=>{if(p[5]!=="percent"){v=(amt/Math.max(0.1,rate-(+p[4])))*mileVal(prog);desc=(rate-(+p[4]))+"$/里(加碼)";pname=p[2];}});
+    }
+    if(v>best.val)best={val:v,desc,promo:pname,cap,used,avail:cap>0?avail:0};
+  });
+  const map={"繳費":"bill_payment","繳稅":"tax_payment","八達通":"octopus_aavs"};
+  if(map[cat])DATA.Special_Payments.slice(1).filter(r=>r[0]===cardId&&r[1]===map[cat]&&r[2]==="是").forEach(r=>{
+    const v=r[4]==="percent"?amt*(+r[3])/100:(amt/(+r[3]))*mileVal(prog);
+    if(v>best.val)best={val:v,desc:r[3]+(r[4]==="percent"?"%":"$/里")+" ("+cat+")",promo:"",cap:+r[6],used:+r[6]>0?monthUsed(cardId,cat,ym):0,avail:+r[6]>0?Math.max(0,(+r[6])-monthUsed(cardId,cat,ym)):0};
+  });
+  return best;
+}
+function calcUse(cardId,plat,cat,amt,ym){
+  if(plat==="DIRECT"){const b=calcCard(cardId,cat,amt,ym);return{reb:b.val,fee:0,net:b.val,desc:b.desc,promo:b.promo,cap:b.cap,avail:b.avail};}
+  const r=getRule(cardId,plat);if(!r||r[2]!=="是")return null;
+  const fee=amt*(+r[4]||0)/100;
+  const inherit=r[3]==="inherit"||r[3]===""||isNaN(+r[3]);
+  if(inherit){const b=calcCard(cardId,cat,amt,ym);return{reb:b.val,fee,net:b.val-fee,desc:b.desc+"(同實體)",promo:b.promo,cap:b.cap,avail:b.avail};}
+  const reb=amt*(+r[3])/100;return{reb,fee,net:reb-fee,desc:(+r[3])+"%回贈"+((+r[4])>0?" / "+r[4]+"%費":""),promo:"",cap:0,avail:0};
+}
+function curYm(){return ($("t-date").value||new Date().toISOString().slice(0,10)).slice(0,7);}
+
+function refreshRec(){
+  const amt=+$("t-amt").value||0,cat=$("t-cat").value,list=$("t-rec-list"),ym=curYm();
+  const owned=DATA.MyWallet.slice(1).filter(r=>r[2]==="是");
+  if(!owned.length){list.innerHTML='<div style="font-size:.8rem;color:#94a3b8">錢包沒有啟用中的卡,請到「👛 我的錢包」加入或啟用</div>';return;}
+  if(!amt){list.innerHTML='<div style="font-size:.8rem;color:#94a3b8">輸入金額後顯示推薦</div>';return;}
+  const res=[];
+  owned.forEach(o=>{
+    const cardId=o[0];
+    const modes=["DIRECT",...PLATFORMS.filter(p=>p.id!=="DIRECT"&&isLinked(cardId,p.id)).map(p=>p.id)];
+    modes.forEach(m=>{const r=calcUse(cardId,m,cat,amt,ym);if(!r)return;const pl=platById(m);res.push({name:cardName(cardId),via:m==="DIRECT"?"💳直接":pl.icon+pl.name,net:r.net,desc:r.desc,promo:r.promo,cap:r.cap,avail:r.avail});});
+  });
+  res.sort((a,b)=>b.net-a.net);
+  list.innerHTML=res.slice(0,5).map((r,i)=>{
+    let capHtml="";
+    if(r.cap>0){const cls=r.avail<=0?"cap-full":r.avail<amt?"cap-warn":"cap-ok";const msg=r.avail<=0?"⛔ 本月額度已滿,只計基本回贈":r.avail<amt?`⚠️ 額度剩 ${fmt(r.avail)},部分超額`:`✓ 額度剩 ${fmt(r.avail)} / ${fmt(r.cap)}`;capHtml=`<div class="capnote ${cls}">${msg}</div>`;}
+    return `<div class="item"><span>${i===0?'🏆 ':''}${r.name} <small style="color:#64748b">via ${r.via}</small>${r.promo?'<span class="tag promo">🔥優惠</span>':''}<br><small style="color:#64748b">${r.desc}</small>${capHtml}</span><span class="${i===0?'best':''}">${fmt(r.net)}</span></div>`;
+  }).join('');
+}
+function addTxn(){
+  const amt=+$("t-amt").value;if(!amt){$("t-amt").focus();return;}
+  const cardId=$("t-card").value;if(!cardId)return;
+  const plat=$("t-platform").value,cat=$("t-cat").value,ym=curYm();
+  const r=calcUse(cardId,plat,cat,amt,ym);if(!r)return;
+  const pl=platById(plat);
+  DATA.Transactions.push(["TXN_"+Date.now(),$("t-date").value,amt,cat,cardName(cardId),plat==="DIRECT"?"直接拍卡":pl.name,$("t-mer").value,r.reb,r.fee,amt-r.reb+r.fee,r.promo,cardId]);
+  $("t-amt").value="";$("t-mer").value="";refreshRec();renderTxns();fillMonths();fillCapMonths();
+}
+function delTxn(id){DATA.Transactions=DATA.Transactions.filter(r=>r[0]!==id);renderTxns();fillMonths();fillCapMonths();refreshRec();}
+function renderTxns(){
+  const rows=DATA.Transactions.slice(1);let sp=0,rb=0,fe=0;
+  rows.forEach(r=>{sp+=+r[2];rb+=+r[7];fe+=+r[8];});
+  $("s-spend").textContent=fmt(sp);$("s-reb").textContent=fmt(rb);$("s-fee").textContent=fmt(fe);
+  const l=$("txn-list");
+  if(!rows.length){l.innerHTML='<div class="empty">尚無記帳,於上方新增 👆</div>';return;}
+  l.innerHTML=rows.slice().reverse().map(r=>`<div class="txn"><div><div class="m">${r[6]||r[3]}<span class="tag">${r[3]}</span>${r[10]?'<span class="tag promo">🔥</span>':''}</div><div class="d">${r[1]} · ${r[4]} · via ${r[5]}</div></div><div style="display:flex;align-items:center"><div class="r"><div class="a">${fmt(+r[2])}</div><div class="reb">回贈 ${fmt(+r[7])}${+r[8]>0?' / 費 '+fmt(+r[8]):''}</div></div><button class="del" onclick="delTxn('${r[0]}')">✕</button></div></div>`).join('');
+}
+
+/* ===== 發現 Discover ===== */
+function renderDiscover(){
+  const tags=["全部",...new Set(ARTICLES.map(a=>a.tag))];
+  $("disc-filter").innerHTML=tags.map(t=>`<span class="pill ${t===discFilter?'on':''}" onclick="discFilter='${t}';renderDiscover()">${t==="全部"?"🧭 全部":t}</span>`).join('');
+  let rows=ARTICLES.slice();if(discFilter!=="全部")rows=rows.filter(a=>a.tag===discFilter);
+  const l=$("disc-list");
+  if(!rows.length){l.innerHTML='<div class="empty">此分類暫無文章</div>';return;}
+  l.innerHTML=rows.map(a=>`<div class="acard" onclick="openArticle(${a.id})"><div class="ae">${a.emoji}</div><div class="ai"><span class="atag">${a.tag}</span><div class="atitle">${a.title}</div><div class="alead">${a.lead}</div><div class="ameta">📅 ${a.date} · ⏱ ${a.read}</div></div><div class="achev">›</div></div>`).join('');
+}
+function openArticle(id){
+  const a=ARTICLES.find(x=>x.id===id);if(!a)return;
+  $("article-body").innerHTML=`<div style="text-align:center;margin-top:4px"><div style="font-size:3rem">${a.emoji}</div></div>
+   <div style="text-align:center"><span class="atag">${a.tag}</span></div>
+   <h3 style="justify-content:center;text-align:center;margin-top:8px;font-size:1.15rem">${a.title}</h3>
+   <div style="text-align:center;font-size:.66rem;color:#94a3b8;margin-bottom:14px">📅 ${a.date} · ⏱ ${a.read}</div>
+   <div class="art-read">${a.body}</div>
+   <div class="note" style="margin-top:16px;margin-bottom:0">⚠️ 文章內容為一般理財資訊,所有回贈率、年費及優惠條款請以發卡銀行官方公佈為準。</div>`;
+  show('sheetArticle');
+}
+
+/* ============================================================
+   ===== 我的錢包 (My Cards) =====
+   ============================================================ */
+let openWalletId=null;
+let comboTab="cash";
+const COMBO_CATS=[["餐飲","🍽️"],["網上簽賬","🛒"],["超市","🧺"],["本地簽賬","🏪"],["海外簽賬","🌍"],["八達通","♾️"],["指定商戶","🏷️"]];
+
+function toggleSection(bodyId,headId){
+  const body=$(bodyId),head=$(headId);
+  const hidden=body.classList.toggle("hide");
+  head.classList.toggle("open",!hidden);
+  const arr=head.querySelector(".sec-arr");
+  const peek=arr.querySelector(".sec-peek");
+  arr.innerHTML="";if(peek&&hidden)arr.appendChild(peek);
+  arr.insertAdjacentText("beforeend",hidden?"展開 ▼":"收起 ▲");
+  if(!hidden)renderWalletSections();
+}
+
+function bestForCat(cat,mode,owned){
+  let best=null;
+  owned.forEach(id=>{
+    const c=cardRow(id),isMile=c[9]==="miles";
+    if(mode==="cash"&&isMile)return;
+    if(mode==="mile"&&!isMile)return;
+    if(mode==="cash"){const base=+c[10];if(base>0&&(!best||base>best.rate))best={card:cardName(id),rate:base,disp:base+"%"};}
+    DATA.Category_Rebates.slice(1).filter(r=>r[0]===id&&(r[1]===cat||r[1]==="所有簽賬")).forEach(r=>{
+      const rate=+r[3];
+      if(mode==="cash"&&r[4]==="percent"){if(!best||rate>best.rate)best={card:cardName(id),rate,disp:rate+"%"};}
+      if(mode==="mile"&&r[4]==="HKD_per_mile"){if(!best||rate<best.rate)best={card:cardName(id),rate,disp:"$"+rate+"/里"};}
+    });
+  });
+  return best;
+}
+function setComboTab(t,btn){comboTab=t;btn.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderCombo();}
+function renderCombo(){
+  const owned=DATA.MyWallet.slice(1).filter(r=>r[2]==="是").map(r=>r[0]);
+  const grid=$("combo-grid");
+  if(!owned.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1">錢包沒有啟用中的卡</div>';return;}
+  let results=COMBO_CATS.map(([cat,emo])=>{const b=bestForCat(cat,comboTab,owned);return{cat,emo,b};});
+  grid.innerHTML=results.map(({cat,emo,b})=>{
+    const cls=comboTab==="cash"?"cash":"mile";
+    return `<div class="ccell"><div class="e">${emo}</div><div class="cat">${cat}</div><div class="cn">${b?b.card:'—'}</div><div class="rt ${cls}">${b?b.disp:'<span class="none">無</span>'}</div></div>`;
+  }).join('');
+}
+
+function renderSectionPeeks(){
+  const owned=DATA.MyWallet.slice(1).map(r=>r[0]);
+  const enabledN=DATA.MyWallet.slice(1).filter(r=>r[2]==="是").length;
+  const today=new Date().toISOString().slice(0,10);
+  const offN=DATA.Promotions.slice(1).filter(p=>owned.includes(p[1])).length;
+  const liveN=DATA.Promotions.slice(1).filter(p=>owned.includes(p[1])&&today>=p[6]&&today<=p[7]).length;
+  const op=$("woffers-peek");if(op&&$("woffers-body").classList.contains("hide"))op.textContent=offN?`${offN} 個${liveN?` · ${liveN} 進行中`:""} · `:"暫無 · ";
+  const cp=$("wcombo-peek");if(cp&&$("wcombo-body").classList.contains("hide"))cp.textContent=`${enabledN} 張啟用 · `;
+}
+function renderWalletSections(){
+  if(!$("woffers-body").classList.contains("hide"))renderWalletOffers();
+  if(!$("wcombo-body").classList.contains("hide"))renderCombo();
+  renderSectionPeeks();
+}
+
+function renderWallet(){
+  renderWalletSections();
+  const rows=DATA.MyWallet.slice(1);
+  const total=rows.length;
+  const box=$("wallet-cards");
+  if(!total){box.innerHTML='<div class="card"><div class="empty">錢包還沒有卡片,從下方加入 👇</div></div>';filterWalletAdd();return;}
+  const order=[],groups={};
+  rows.forEach(o=>{const b=cardRow(o[0])[1];if(!groups[b]){groups[b]=[];order.push(b);}groups[b].push(o);});
+  box.innerHTML=order.map(bank=>{
+    const list=groups[bank];
+    const prog=BANK_PROG[bank]||{type:"none",name:"獎賞計劃"};
+    const active=PROG_STATE[bank]&&PROG_STATE[bank].active;
+    const cards=list.map(o=>walletCardHtml(o,bank,list)).join('');
+    return `<div class="bankgrp"><div class="bankgrp-head"><div class="bn">🏦 ${bank}<span class="cnt">${list.filter(x=>x[2]==="是").length}/${list.length} 啟用</span></div><button class="progbtn ${active?'active':''}" onclick="openProg('${bank}')"><span class="pdot"></span>${prog.name} ⚙️</button></div><div class="bankgrp-body">${cards}</div></div>`;
+  }).join('');
+  filterWalletAdd();
+}
+function walletCardHtml(o,bank,list){
+  const id=o[0],c=cardRow(id),en=o[2]==="是",open=openWalletId===id;
+  const pos=list.findIndex(x=>x[0]===id);
+  const hls=cardHighlights(id).slice(0,2).map((h,i)=>`<span class="hl ${i===0?'gold':''}">${i===0?'⭐ ':''}${h}</span>`).join('');
+  const visual=`<div class="ccard ${en?'en':''}" onclick="toggleWalletOpen('${id}')">
+      <span class="strip"></span>
+      <div class="cc-top"><span class="cc-name">${c[1]} · ${c[2]}</span><div class="wswitch ${en?'on':''}" title="啟用/停用" onclick="event.stopPropagation();toggleEnabled('${id}')"><i></i></div></div>
+      <div class="cc-bot"><div class="cc-type">${c[9]==="cash"?"現金回贈":"里數 · "+c[11]} · ${c[3]}</div><div class="cc-net">${netBadge(c[5])}</div></div>
+    </div>`;
+  const body=open?`<div class="wbody"><div class="wtools">
+        <button class="move" ${pos===0?'disabled':''} onclick="moveWallet('${id}',-1)" title="同銀行內上移">↑</button>
+        <button class="move" ${pos===list.length-1?'disabled':''} onclick="moveWallet('${id}',1)" title="同銀行內下移">↓</button>
+        <span style="font-size:.7rem;color:#94a3b8">${bank} 內 #${pos+1}</span>
+        <span class="spacer"></span>
+        <button class="del" onclick="removeCard('${id}')">🗑 移出錢包</button>
+      </div></div>`:'';
+  return `<div class="wallet-item ${en?'':'off'}">${visual}
+     <div class="hl-row">${hls}
+       <span class="iconbtn" title="重要日期" onclick="openDate('${id}')">📅</span>
+       <span class="iconbtn" title="卡片詳情" onclick="openInfo('${id}')">❓</span>
+       <span class="expand-arr" onclick="toggleWalletOpen('${id}')">${open?'收起 ▲':'排序 ▼'}</span>
+     </div>${body}</div>`;
+}
+function filterWalletAdd(){
+  const q=($("wallet-search").value||"").toLowerCase();
+  const notOwned=DATA.Cards.slice(1).filter(c=>!isOwned(c[0])&&(c[1]+c[2]).toLowerCase().includes(q));
+  const el=$("wallet-add-list");
+  if(!notOwned.length){el.innerHTML='<div class="empty">'+(q?'找不到符合的卡片':'所有卡片都已在錢包')+'</div>';return;}
+  el.innerHTML=notOwned.map(c=>`<div class="addrow"><div style="display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:8px;background:#e2e8f0;display:flex;align-items:center;justify-content:center">💳</div><div><div style="font-size:.85rem;font-weight:700">${c[1]} ${c[2]}</div><div style="font-size:.68rem;color:#64748b">${c[5]} · ${c[9]==="cash"?"現金回贈":"里數"}</div></div></div><button class="btn blue sm" onclick="addToWallet('${c[0]}')">＋ 加入</button></div>`).join('');
+}
+function toggleWalletOpen(id){openWalletId=openWalletId===id?null:id;renderWallet();}
+function toggleEnabled(id){const r=walletRow(id);if(r)r[2]=r[2]==="是"?"否":"是";renderWallet();buildTxnSelects();refreshRec();}
+function moveWallet(id,dir){
+  const a=DATA.MyWallet,rows=a.slice(1),bank=cardRow(id)[1];
+  const sameBank=rows.map((r,i)=>({r,i})).filter(o=>cardRow(o.r[0])[1]===bank);
+  const pos=sameBank.findIndex(o=>o.r[0]===id),target=pos+dir;
+  if(target<0||target>=sameBank.length)return;
+  const i1=sameBank[pos].i+1,i2=sameBank[target].i+1;
+  [a[i1],a[i2]]=[a[i2],a[i1]];renderWallet();buildTxnSelects();refreshRec();
+}
+function addToWallet(id){if(isOwned(id))return;DATA.MyWallet.push([id,new Date().toISOString().slice(0,10),"是"]);openWalletId=null;$("wallet-search").value="";renderWallet();buildTxnSelects();refreshRec();}
+function removeCard(id){DATA.MyWallet=DATA.MyWallet.filter(r=>r[0]!==id);if(openWalletId===id)openWalletId=null;renderWallet();buildTxnSelects();refreshRec();}
+
+/* ===== Bottom Sheet 控制 ===== */
+function show(id){$("mask").classList.add("show");$(id).classList.add("show");}
+function closeAll(){$("mask").classList.remove("show");document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("show"));}
+
+function openDate(id){
+  const d=cardDates(id);
+  const items=[["💳 卡面到期",d.exp,0],["💰 年費到期日",d.fee,0],["✂️ 預計 Cut 卡日",d.cut,1],["❄️ 冷河結束日",d.cold,0],["📄 月結單截數日",d.stmt,0],["⏰ 找數限期",d.due,1]];
+  $("date-body").innerHTML=`<h3>📅 ${cardName(id)}</h3>`+items.map(it=>`<div class="dateitem"><span class="l">${it[0]}</span><span class="v ${it[2]?'warn':''}">${it[1]}</span></div>`).join('')+`<p class="pdesc" style="margin-top:10px">日期為範例,實際以發卡行月結單及通知為準。</p>`;
+  show('sheetDate');
+}
+
+function openInfo(id){
+  const c=cardRow(id),owned=isOwned(id);
+  const rebs=DATA.Category_Rebates.slice(1).filter(r=>r[0]===id);
+  const sp=DATA.Special_Payments.slice(1).filter(r=>r[0]===id&&r[2]==="是");
+  const links=PLATFORMS.filter(p=>p.id!=="DIRECT"&&isLinked(id,p.id));
+  const rebHtml=rebs.map(r=>`<div class="rebline"><span>${r[1]}${r[2]?'·'+r[2]:''}${+r[5]>0?' (上限'+fmt(+r[5])+')':''}${r[7]==='是'?' 🔖需登記':''}</span><span>${r[3]}${r[4]==='percent'?'%':'$/里'}</span></div>`).join('')||'<div style="color:#94a3b8;font-size:.74rem;padding:6px 0">只享基本回贈 '+c[10]+(c[9]==='cash'?'%':'')+'</div>';
+  const mile=c[9]==='miles'?`<div class="conv"><div class="ct">✈️ 里數計劃:${c[11]}</div><div class="cd">每里參考估值 ${fmt(mileVal(c[11]))} · 可兌換指定航空夥伴里數</div></div>`:'';
+  const spHtml=sp.length?'<div class="lblp">特殊繳付</div>'+sp.map(s=>`<div class="rebline"><span>${({bill_payment:"繳費",tax_payment:"繳稅",octopus_aavs:"八達通自動增值"}[s[1]]||s[1])}${+s[6]>0?' (上限'+fmt(+s[6])+')':''}</span><span>${s[3]}%</span></div>`).join(''):'';
+  const platHtml=links.length?'<div class="lblp">💳 已綁定支付平台</div><div class="pills" style="margin-bottom:0">'+links.map(p=>`<span class="hl">${p.icon} ${p.name}</span>`).join('')+'</div>':'';
+  $("info-body").innerHTML=`
+   <div style="margin-top:4px"><span class="tag ${c[9]==='miles'?'':'own'}">${c[9]==='miles'?'✈️ 里數':'💰 現金回贈'}</span>${owned?'<span class="tag own">✓ 持有</span>':''}</div>
+   <h3 style="margin-top:8px">${cardName(id)}</h3>
+   <div class="grid2"><div class="kv2"><b>網絡</b>${c[5]}</div><div class="kv2"><b>類型</b>${c[3]}${c[4]==='是'?' · 虛擬銀行':''}</div><div class="kv2"><b>年薪要求</b>${+c[6]?fmt(+c[6]):'無'}</div><div class="kv2"><b>年費</b>${+c[7]?fmt(+c[7]):'免費'}</div></div>
+   <div class="note" style="margin-bottom:0">📋 年費豁免:${c[8]}</div>
+   ${mile}
+   <div class="lblp">各類別回贈</div>${rebHtml}${spHtml}${platHtml}
+   <div class="sheet-foot">${owned?`<button class="btn gray" onclick="removeCard('${id}');closeAll()">🗑 從錢包移除</button>`:`<button class="btn" onclick="addToWallet('${id}');closeAll()">＋ 加入我的錢包</button>`}</div>`;
+  show('sheetInfo');
+}
+
+function openProg(bank){
+  const prog=BANK_PROG[bank]||{type:"none",name:"獎賞計劃"};
+  if(!PROG_STATE[bank])PROG_STATE[bank]={active:false,alloc:[0,0,0,0,0],guru:0};
+  const st=PROG_STATE[bank];
+  let html=`<h3>⚙️ ${bank}</h3><div class="pdesc">${prog.name}</div>`;
+  html+=`<div class="toggle" style="margin-bottom:14px;${st.active?'border-style:solid;background:#ecfdf5;color:#166534;border-color:#a7f3d0':''}" onclick="toggleProgActive('${bank}')">${st.active?'✅ 已登記呢個計劃(點擊取消)':'✗ 未登記(點擊登記)'}</div>`;
+  if(prog.type==="hsbc"){
+    const cats=[["🌍","賞世界","外幣 / 機票酒店官網"],["🍴","賞滋味","餐飲"],["🏠","賞家居","超市"],["🎬","賞享受","Gym/交通/油站"],["🛍️","賞購物","百貨 / 服飾"]];
+    html+=`<div class="lblp">最紅自主獎賞 <span style="font-size:.66rem;color:#64748b;font-weight:500">分配 5X 額外「獎賞錢」到類別</span></div>`;
+    html+=cats.map((x,i)=>`<div class="stepper"><div style="font-size:1.3rem;margin-right:8px">${x[0]}</div><div class="si"><div class="t">${x[1]}</div><div class="s">${x[2]}</div></div><div class="ct"><div class="sbtn" onclick="progStep('${bank}',${i},-1)">−</div><div class="sval" id="sv${i}">${st.alloc[i]}X</div><div class="sbtn" onclick="progStep('${bank}',${i},1)">＋</div></div></div>`).join('');
+    html+=`<div class="allocnote">已分配 <b id="allocN">${st.alloc.reduce((a,b)=>a+b,0)}</b>/5</div>`;
+    html+=`<div class="lblp">✈️ Travel Guru 等級 <span style="font-size:.66rem;color:#64748b;font-weight:500">海外簽賬加碼(適用所有 HSBC 卡)</span></div><div class="lvlgrid">`+["✗ 冇登記","Lv1 GO +3%","Lv2 GING +4%","Lv3 GURU +6%"].map((t,i)=>`<div class="lvl ${st.guru===i?'sel':''}" onclick="setGuru('${bank}',${i})">${t}</div>`).join('')+`</div>`;
+    html+=`<div class="note" style="margin-top:12px">💡 設定後將反映於記帳推薦嘅海外/類別回贈計算(示意),升級後 RC 累計入新 tier,無需重置。</div>`;
+  } else if(prog.type==="generic"){
+    html+=`<div class="pdesc">此計劃可於有效期內登記後享指定額外回贈或里數加碼,詳細條款及上限以發卡行公佈為準。</div>`;
+  } else {
+    html+=`<div class="pdesc">此銀行暫未設定可調整嘅獎賞計劃。</div>`;
+  }
+  $("prog-body").innerHTML=html;show('sheetProg');
+}
+function progStep(bank,i,d){
+  const st=PROG_STATE[bank],tot=st.alloc.reduce((a,b)=>a+b,0);
+  if(d>0&&tot>=5)return;
+  st.alloc[i]=Math.max(0,Math.min(5,st.alloc[i]+d));
+  $("sv"+i).textContent=st.alloc[i]+"X";
+  $("allocN").textContent=st.alloc.reduce((a,b)=>a+b,0);
+}
+function setGuru(bank,lv){PROG_STATE[bank].guru=lv;openProg(bank);}
+function toggleProgActive(bank){const st=PROG_STATE[bank];st.active=!st.active;openProg(bank);renderWallet();}
+
+function renderWalletOffers(){
+  const owned=DATA.MyWallet.slice(1).map(r=>r[0]);
+  const rows=DATA.Promotions.slice(1).filter(p=>owned.includes(p[1]));
+  const l=$("wallet-offers");
+  if(!l)return;
+  if(!rows.length){l.innerHTML='<div class="empty">錢包卡片暫無優惠,點擊下方新增</div>';return;}
+  const today=new Date().toISOString().slice(0,10);
+  l.innerHTML=rows.map(r=>{const live=today>=r[6]&&today<=r[7];return `<div class="offerrow"><div><div class="on">${r[2]}</div><div class="od">${cardName(r[1])} · ${r[3]} · +${r[4]}${r[5]==='percent'?'%':'$/里'}<br>📅 ${r[6]} ～ ${r[7]}</div></div><span class="obadge ${live?'b-live':'b-dead'}">${live?'🔥進行中':(today<r[6]?'未開始':'已結束')}</span></div>`;}).join('');
+}
+let offerTab="hot";
+function openAddOffer(){offerTab="hot";renderAddOffer();show('sheetAdd');}
+function setOfferTab(t){offerTab=t;renderAddOffer();}
+function renderAddOffer(){
+  const owned=DATA.MyWallet.slice(1).map(r=>r[0]);
+  const cardOpts=owned.length?owned.map(id=>`<option value="${id}">${cardName(id)}</option>`).join(''):'<option value="">(錢包未有卡片)</option>';
+  const isCamp=offerTab==="camp";
+  $("add-body").innerHTML=`
+   <h3>🎟 新增優惠</h3>
+   <div class="subnav">
+     <button class="${offerTab==='hot'?'on':''}" onclick="setOfferTab('hot')">🔥 特選優惠</button>
+     <button class="${offerTab==='camp'?'on':''}" onclick="setOfferTab('camp')">🎯 Campaign</button>
+   </div>
+   <div class="pdesc">${isCamp?'Campaign:於推廣期內登記後,指定類別享額外回贈/里數加碼,可設上限。':'特選簽賬:有效期內自動疊加於基本回贈之上。'}</div>
+   <label>① 優惠名稱</label><input id="ao-name" placeholder="${isCamp?'例：渣打開季賞':'例：HSBC 特選簽賬優惠'}">
+   <label>② 適用卡(錢包內)</label><select id="ao-card">${cardOpts}</select>
+   <label>③ 適用類別</label><select id="ao-cat">${CATS.map(c=>'<option>'+c+'</option>').join('')}</select>
+   <div class="row">
+     <div><label>④ 額外回贈率</label><input id="ao-rate" type="number" placeholder="3" inputmode="decimal"></div>
+     <div><label>單位</label><select id="ao-unit"><option value="percent">% 額外</option><option value="HKD_per_mile_boost">$/里 加碼</option></select></div>
+   </div>
+   <div class="row">
+     <div><label>⑤ 開始日</label><input id="ao-from" type="date"></div>
+     <div><label>結束日</label><input id="ao-to" type="date"></div>
+   </div>
+   <label>條件備註</label><input id="ao-cond" placeholder="例：需登記,每月上限HKD300">
+   <button class="btn gold" onclick="saveOffer()">＋ 儲存${isCamp?'Campaign':'特選優惠'}</button>`;
+}
+function saveOffer(){
+  const name=$("ao-name").value.trim();if(!name){$("ao-name").focus();return;}
+  const card=$("ao-card").value;if(!card)return;
+  DATA.Promotions.push(["PROMO_"+Date.now(),card,name,$("ao-cat").value,+$("ao-rate").value||0,$("ao-unit").value,$("ao-from").value,$("ao-to").value,$("ao-cond").value,"https://待填"]);
+  closeAll();renderWalletSections();refreshRec();
+}
+
+/* ===== 優惠頁 ===== */
+let promoFilter="全部";
+function addPromo(){const name=$("pr-name").value.trim();if(!name)return;DATA.Promotions.push(["PROMO_"+Date.now(),$("pr-card").value,name,$("pr-cat").value,+$("pr-rate").value||0,$("pr-unit").value,$("pr-from").value,$("pr-to").value,$("pr-cond").value,"https://待填"]);$("pr-name").value="";$("pr-rate").value="";$("pr-cond").value="";renderPromos();refreshRec();}
+function delPromo(id){DATA.Promotions=DATA.Promotions.filter(r=>r[0]!==id);renderPromos();refreshRec();}
+function renderPromos(){
+  const cats=["全部",...new Set(DATA.Promotions.slice(1).map(r=>r[3]))];
+  $("promo-filter").innerHTML=cats.map(c=>`<span class="pill ${c===promoFilter?'on':''}" onclick="promoFilter='${c}';renderPromos()">${c==="全部"?"🔖 全部":c}</span>`).join('');
+  let rows=DATA.Promotions.slice(1);if(promoFilter!=="全部")rows=rows.filter(r=>r[3]===promoFilter);
+  const l=$("promo-list"),today=new Date().toISOString().slice(0,10);
+  if(!rows.length){l.innerHTML='<div class="empty">此類別暫無優惠</div>';return;}
+  l.innerHTML=rows.map(r=>{
+    const live=today>=r[6]&&today<=r[7];
+    const total=(new Date(r[7])-new Date(r[6]))||1,passed=Math.min(total,Math.max(0,new Date(today)-new Date(r[6])));
+    const pct=live?Math.round((1-passed/total)*100):0;
+    const unit=r[5]==="percent"?"% 額外回贈":"$/里 加碼";
+    return `<div class="pcard ${live?'on':''}"><div class="ribbon ${live?'':'dead'}">${live?'進行中':(today<r[6]?'未開始':'已結束')}</div><div class="pn">${r[2]}</div><div class="pc">${cardName(r[1])}<span class="tag">${r[3]}</span></div><div class="rate">+${r[4]}<small style="font-size:.7rem;font-weight:600;color:#92400e"> ${unit}</small></div><div class="meta">📅 ${r[6]} ～ ${r[7]}${r[8]?'<br>📋 '+r[8]:''}</div>${live?`<div class="bar"><i style="width:${pct}%"></i></div><div class="meta" style="margin-top:3px">剩餘期約 ${pct}%</div>`:''}<div style="text-align:right;margin-top:6px"><button class="del" onclick="delPromo('${r[0]}')">🗑 刪除</button></div></div>`;
+  }).join('');
+}
+
+/* ===== Cards：排行榜 ===== */
+let lbCat="餐飲";
+function renderLeaderboard(){
+  const cats=[...new Set(DATA.Category_Rebates.slice(1).map(r=>r[1]).filter(c=>c!=="所有簽賬"))];
+  if(!cats.includes(lbCat))lbCat=cats[0];
+  $("lb-filter").innerHTML=cats.map(c=>`<span class="pill ${c===lbCat?'on':''}" onclick="lbCat='${c}';renderLeaderboard()">${c}</span>`).join('');
+  const ym=new Date().toISOString().slice(0,7);
+  const arr=DATA.Cards.slice(1).map(c=>{const b=calcCard(c[0],lbCat,100,ym);return{id:c[0],name:cardName(c[0]),val:b.val,desc:b.desc,promo:b.promo};}).filter(x=>x.val>0).sort((a,b)=>b.val-a.val);
+  const l=$("lb-list");
+  if(!arr.length){l.innerHTML='<div class="empty">此類別暫無回贈卡片</div>';return;}
+  const max=arr[0].val,medals=["🥇","🥈","🥉"];
+  l.innerHTML=arr.map((x,i)=>`<div class="rankrow ${i<3?'top':''}"><div class="medal">${medals[i]||'#'+(i+1)}</div><div class="info"><div class="rn">${x.name}${isOwned(x.id)?'<span class="tag own">我的</span>':''}${x.promo?'<span class="tag promo">🔥</span>':''}</div><div class="rd">${x.desc}</div><div class="rbar"><i style="width:${x.val/max*100}%"></i></div></div><div class="rv">${fmt(x.val)}<br><small style="font-size:.6rem;color:#94a3b8;font-weight:400">/ $100</small></div></div>`).join('');
+}
+
+/* ===== Cards：卡片庫 ===== */
+let openCardId=null;
+function renderCardDB(){
+  const l=$("db-list");
+  l.innerHTML=DATA.Cards.slice(1).map(c=>{
+    const id=c[0],open=openCardId===id;
+    const rebs=DATA.Category_Rebates.slice(1).filter(r=>r[0]===id);
+    const sp=DATA.Special_Payments.slice(1).filter(r=>r[0]===id&&r[2]==="是");
+    const rebHtml=rebs.map(r=>`<div class="rebline"><span>${r[1]}${r[2]?'·'+r[2]:''}${+r[5]>0?' (上限'+fmt(+r[5])+')':''}</span><span>${r[3]}${r[4]==="percent"?"%":"$/里"}</span></div>`).join('')||'<div style="color:#94a3b8;font-size:.74rem;padding:6px 0">無特設類別,只享基本回贈</div>';
+    const spHtml=sp.length?'<div style="margin-top:8px;font-size:.72rem;color:#475569">特殊繳付：'+sp.map(s=>({bill_payment:"繳費",tax_payment:"繳稅",octopus_aavs:"八達通自動增值"}[s[1]]+s[3]+"%")).join('、')+'</div>':'';
+    return `<div class="dbcard"><div class="dbhead" onclick="openCardId=openCardId==='${id}'?null:'${id}';renderCardDB()"><div class="dbdot">💳</div><div><div class="dn">${c[1]} ${c[2]}${isOwned(id)?'<span class="tag own">我的</span>':''}</div><div class="dd">${c[5]} · ${c[9]==="cash"?"現金回贈":"里數("+c[11]+")"} · 基本${c[10]}${c[9]==="cash"?"%":""}</div></div><div class="arr">${open?'▲':'▼'}</div></div>${open?`<div class="dbbody"><div class="grid"><div class="kv"><b>年薪要求</b>${+c[6]?fmt(+c[6]):"無"}</div><div class="kv"><b>年費</b>${+c[7]?fmt(+c[7]):"免費"}</div><div class="kv"><b>年費豁免</b>${c[8]}</div><div class="kv"><b>虛擬銀行</b>${c[4]}</div></div><div style="font-weight:700;font-size:.78rem;margin-bottom:4px">回贈類別</div>${rebHtml}${spHtml}<div style="margin-top:10px">${isOwned(id)?'<button class="btn gray sm" onclick="event.stopPropagation();removeCard(\''+id+'\');renderCardDB()">✓ 已在錢包(移除)</button>':'<button class="btn blue sm" onclick="event.stopPropagation();addToWallet(\''+id+'\');renderCardDB()">＋ 加入我的錢包</button>'}</div></div>`:''}</div>`;
+  }).join('');
+}
+function addCard(){
+  const bank=$("db-bank").value.trim(),name=$("db-name").value.trim();if(!bank||!name)return;
+  const id="USER_"+Date.now(),rtype=$("db-rtype").value;
+  DATA.Cards.push([id,bank,name,$("db-type").value,"否",$("db-net").value,+$("db-income").value||0,+$("db-fee").value||0,"待確認",rtype,+$("db-base").value||0,rtype==="miles"?"Asia Miles":"","https://待填",new Date().toISOString().slice(0,10)]);
+  const cr=+$("db-catrate").value;if(cr>0)DATA.Category_Rebates.push([id,$("db-cat").value,"",cr,rtype==="miles"?"HKD_per_mile":"percent",0,0,"否","all"]);
+  $("db-bank").value="";$("db-name").value="";$("db-base").value="";$("db-catrate").value="";
+  renderCardDB();renderLeaderboard();
+}
+
+/* ===== 額度 ===== */
+function fillCapMonths(){
+  const months=[...new Set(DATA.Transactions.slice(1).map(r=>r[1]?r[1].slice(0,7):"").filter(Boolean))];
+  const now=new Date().toISOString().slice(0,7);if(!months.includes(now))months.push(now);
+  months.sort().reverse();const sel=$("cap-month"),cur=sel.value;
+  sel.innerHTML=months.map(m=>`<option value="${m}">${m}</option>`).join('');if(months.includes(cur))sel.value=cur;
+}
+function renderCaps(){
+  const ym=$("cap-month").value||new Date().toISOString().slice(0,7),items=[];
+  DATA.Category_Rebates.slice(1).filter(r=>+r[5]>0).forEach(r=>items.push({name:cardName(r[0]),cat:r[1]+" "+r[3]+(r[4]==="percent"?"%":"$/里"),cap:+r[5],used:monthUsed(r[0],r[1],ym)}));
+  DATA.Special_Payments.slice(1).filter(r=>+r[6]>0&&r[2]==="是").forEach(r=>{const map={bill_payment:"繳費",tax_payment:"繳稅",octopus_aavs:"八達通"};const cat=map[r[1]]||r[1];items.push({name:cardName(r[0]),cat:cat+" "+r[3]+"%",cap:+r[6],used:monthUsed(r[0],cat,ym)});});
+  const l=$("cap-list");
+  if(!items.length){l.innerHTML='<div class="empty">沒有設定上限的回贈類別</div>';return;}
+  l.innerHTML=items.map(it=>{const pct=Math.min(100,it.cap?it.used/it.cap*100:0);const col=pct>=100?"#dc2626":pct>=70?"#d97706":"#16a34a";return `<div class="capitem"><div class="caphead"><span><b>${it.name}</b><br><small style="color:#64748b">${it.cat}</small></span><span style="text-align:right">${fmt(it.used)} / ${fmt(it.cap)}<br><small style="color:${col}">剩 ${fmt(Math.max(0,it.cap-it.used))}</small></span></div><div class="capbar"><div class="capfill" style="width:${pct}%;background:${col}"></div></div></div>`;}).join('');
+}
+
+/* ===== 報表 ===== */
+let charts={};
+function fillMonths(){
+  const months=[...new Set(DATA.Transactions.slice(1).map(r=>r[1]?r[1].slice(0,7):"").filter(Boolean))].sort().reverse();
+  const sel=$("r-month"),cur=sel.value;if(!months.length){sel.innerHTML='<option>(尚無記帳)</option>';return;}
+  sel.innerHTML=months.map(m=>`<option value="${m}">${m}</option>`).join('');if(months.includes(cur))sel.value=cur;
+}
+function renderReport(){
+  const m=$("r-month").value,all=DATA.Transactions.slice(1),rows=all.filter(r=>r[1]&&r[1].slice(0,7)===m);
+  let sp=0,rb=0,fe=0;rows.forEach(r=>{sp+=+r[2];rb+=+r[7];fe+=+r[8];});const net=rb-fe;
+  $("r-spend").textContent=fmt(sp);$("r-net").textContent=fmt(net);$("r-rate").textContent=(sp?((net/sp)*100).toFixed(2):0)+"%";
+  const mset=[...new Set(all.map(r=>r[1]?r[1].slice(0,7):"").filter(Boolean))].sort();
+  const trS=mset.map(mm=>all.filter(r=>r[1].slice(0,7)===mm).reduce((s,r)=>s+(+r[2]),0));
+  const trN=mset.map(mm=>all.filter(r=>r[1].slice(0,7)===mm).reduce((s,r)=>s+(+r[7])-(+r[8]),0));
+  drawChart("c-trend","bar",{labels:mset,datasets:[{label:"支出",data:trS,backgroundColor:"#cbd5e1"},{label:"淨回贈",data:trN,backgroundColor:"#16a34a"}]},{});
+  const catMap={};rows.forEach(r=>{catMap[r[3]]=(catMap[r[3]]||0)+(+r[2]);});
+  const palette=["#16a34a","#2563eb","#f59e0b","#ef4444","#8b5cf6","#06b6d4","#ec4899","#65a30d","#f97316"];
+  drawChart("c-cat","doughnut",{labels:Object.keys(catMap),datasets:[{data:Object.values(catMap),backgroundColor:palette}]},{cutout:"55%"});
+  const payMap={};rows.forEach(r=>{const k=r[4];if(!payMap[k])payMap[k]={reb:0,fee:0};payMap[k].reb+=+r[7];payMap[k].fee+=+r[8];});
+  drawChart("c-pay","bar",{labels:Object.keys(payMap),datasets:[{label:"回贈",data:Object.values(payMap).map(v=>v.reb),backgroundColor:"#16a34a"},{label:"手續費",data:Object.values(payMap).map(v=>v.fee),backgroundColor:"#ef4444"}]},{});
+}
+function drawChart(id,type,data,extra){if(charts[id])charts[id].destroy();charts[id]=new Chart($(id).getContext("2d"),{type,data,options:Object.assign({responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:12,font:{size:11}}}}},extra)});}
+
+/* ===== 匯出 ===== */
+function exportXlsx(){const wb=XLSX.utils.book_new();Object.keys(DATA).forEach(n=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(DATA[n]),n));XLSX.writeFile(wb,"CardWise記帳.xlsx");}
+function exportCsv(){let all="";Object.keys(DATA).forEach(n=>{all+="### "+n+" ###\n";DATA[n].forEach(r=>{all+=r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')+"\n";});all+="\n";});const b=new Blob(["\uFEFF"+all],{type:"text/csv;charset=utf-8;"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="CardWise_全部.csv";document.body.appendChild(a);a.click();a.remove();}
+
+/* ===== 摺疊表單 ===== */
+function toggleForm(id,btn,label){const el=$(id),hidden=el.classList.toggle("hide");btn.innerHTML=hidden?label:"✕ 收起表單";}
+
+/* ===== 導航(我的錢包置中)===== */
+const TABS=[["home","🏠","總覽"],["promo","🔥","優惠"],["wallet","👛","我的錢包"],["discover","🧭","發現"],["cards","📇","Cards"]];
+const CENTER_IDX=2;
+function buildNav(){$("nav").innerHTML=TABS.map((p,i)=>`<button class="${i===0?'on ':''}${i===CENTER_IDX?'center':''}" onclick="goPage('${p[0]}',this)"><span class="ic">${p[1]}</span>${p[2]}</button>`).join('');}
+function goPage(p,btn){TABS.forEach(x=>$("p-"+x[0]).classList.add("hide"));$("p-"+p).classList.remove("hide");document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("on"));btn.classList.add("on");window.scrollTo(0,0);if(p==="promo")renderPromos();if(p==="wallet")renderWallet();if(p==="discover")renderDiscover();if(p==="cards"){renderLeaderboard();renderCardDB();}}
+function goSec(s,btn){["rec","cap","report"].forEach(x=>$("sec-"+x).classList.add("hide"));$("sec-"+s).classList.remove("hide");document.querySelectorAll("#p-home .subnav button").forEach(b=>b.classList.remove("on"));btn.classList.add("on");if(s==="cap"){fillCapMonths();renderCaps();}if(s==="report"){fillMonths();renderReport();}}
+function goCardSec(s,btn){["lb","db"].forEach(x=>$("cs-"+x).classList.add("hide"));$("cs-"+s).classList.remove("hide");document.querySelectorAll("#p-cards .subnav button").forEach(b=>b.classList.remove("on"));btn.classList.add("on");if(s==="lb")renderLeaderboard();if(s==="db")renderCardDB();}
+
+function buildTxnSelects(){const owned=DATA.MyWallet.slice(1).filter(r=>r[2]==="是");$("t-card").innerHTML=owned.length?owned.map(r=>`<option value="${r[0]}">${cardName(r[0])}</option>`).join(''):'<option value="">(請先加入並啟用卡片)</option>';buildPlatformSelect();}
+function buildPlatformSelect(){const card=$("t-card").value;let opts='<option value="DIRECT">💳 直接拍卡</option>';PLATFORMS.filter(p=>p.id!=="DIRECT").forEach(p=>{if(isLinked(card,p.id))opts+=`<option value="${p.id}">${p.icon} ${p.name}</option>`;});$("t-platform").innerHTML=opts;}
+function fillSelects(){
+  $("t-cat").innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+  $("pr-cat").innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+  $("db-cat").innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+  $("pr-card").innerHTML=DATA.Cards.slice(1).map(c=>`<option value="${c[0]}">${c[1]} ${c[2]}</option>`).join('');
+  $("t-date").value=new Date().toISOString().slice(0,10);
+  buildTxnSelects();
+}
+buildNav();fillSelects();
+$("t-card").addEventListener("change",()=>{buildPlatformSelect();refreshRec();});
+$("t-platform").addEventListener("change",refreshRec);
+$("t-amt").addEventListener("input",refreshRec);
+$("t-cat").addEventListener("change",refreshRec);
+$("t-date").addEventListener("change",refreshRec);
+renderTxns();refreshRec();fillMonths();fillCapMonths();
+</script>
+</body>
+</html>
